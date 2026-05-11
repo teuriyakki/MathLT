@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Math Tower Race</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   BASE
+═══════════════════════════════════════════ */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#0c0818;
+  --gold:#FFD700;
+  --orange:#FF6B00;
+  --fire:#FF3300;
+  --lava:#FF2200;
+  --green:#22c55e;
+  --red:#ef4444;
+  --text:#fff;
+  --muted:#8888aa;
+  --card:rgba(255,255,255,.07);
+  --border:rgba(255,255,255,.10);
+
+  /* tower segment colors (bottom → top) */
+  --b0:#8B4513;--b1:#A0522D;--b2:#B8622A;--b3:#CD7F32;
+  --b4:#D4943A;--b5:#DAA520;--b6:#EDB84B;--b7:#F5C842;
+  --b8:#FFD700;--b9:#FFE04D;--b10:#FFF0A0;
+}
+
+html,body{height:100%;overflow:hidden;}
+body{
+  font-family:'Nunito',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  position:relative;
+}
+
+/* ═══ SCREENS ═══ */
+.screen{
+  display:none;width:100%;max-width:480px;height:100%;
+  flex-direction:column;align-items:center;
+  position:absolute;top:0;left:50%;transform:translateX(-50%);
+  overflow-y:auto;overflow-x:hidden;
+  z-index:10;
+}
+.screen.active{display:flex;}
+
+/* ═══ SHARED BG EFFECTS ═══ */
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.star{position:absolute;border-radius:50%;background:#fff;animation:twinkle linear infinite;}
+@keyframes twinkle{0%,100%{opacity:.3;transform:scale(1);}50%{opacity:1;transform:scale(1.3);}}
+
+/* ══════════════════════════════════
+   INTRO SCREEN
+══════════════════════════════════ */
+#introScreen{
+  background:radial-gradient(ellipse at 50% -10%,#3d1000 0%,#0c0818 60%);
+  padding:1.4rem 1rem 2rem;
+  gap:1rem;
+  justify-content:flex-start;
+  z-index:10;
+}
+
+.logo-area{text-align:center;margin-top:.3rem;}
+.logo-icon{font-size:3rem;display:block;animation:castlefloat 3s ease-in-out infinite;}
+@keyframes castlefloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+.logo-title{
+  font-family:'Fredoka One',cursive;
+  font-size:2.6rem;
+  background:linear-gradient(180deg,#FFD700 0%,#FF8C00 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  text-shadow:none;
+  letter-spacing:1px;
+  line-height:1;
+}
+.logo-sub{font-size:.78rem;color:#FF9966;letter-spacing:2px;margin-top:.25rem;text-transform:uppercase;}
+
+.card{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:20px;
+  padding:1.1rem 1rem;
+  width:100%;
+  position:relative;
+  overflow:hidden;
+}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,transparent,var(--orange),var(--gold),var(--orange),transparent);
+}
+.card-title{
+  font-family:'Fredoka One',cursive;
+  font-size:.75rem;color:#FF9966;
+  letter-spacing:2.5px;text-transform:uppercase;
+  text-align:center;margin-bottom:.85rem;
+}
+
+.name-input{
+  width:100%;padding:.7rem 1rem;border-radius:12px;
+  border:1.5px solid var(--border);
+  background:rgba(255,255,255,.06);
+  color:#fff;font-family:'Nunito',sans-serif;
+  font-size:1rem;font-weight:800;
+  outline:none;text-align:center;
+  letter-spacing:1px;transition:border-color .2s;
+}
+.name-input:focus{border-color:var(--gold);}
+.name-input::placeholder{color:#444;font-weight:400;}
+
+.avatar-grid{
+  display:grid;grid-template-columns:repeat(6,1fr);gap:5px;
+}
+.av{
+  aspect-ratio:1;border-radius:10px;border:2px solid transparent;
+  background:rgba(255,255,255,.05);cursor:pointer;font-size:1.3rem;
+  display:flex;align-items:center;justify-content:center;transition:all .15s;
+}
+.av:hover{transform:scale(1.1);}
+.av.sel{border-color:var(--gold);background:rgba(255,215,0,.15);box-shadow:0 0 10px rgba(255,215,0,.3);}
+
+/* difficulty */
+.diff-wrap{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;}
+.d-btn{
+  padding:.6rem .3rem;border-radius:12px;border:1.5px solid var(--border);
+  background:rgba(255,255,255,.04);color:var(--muted);
+  font-family:'Nunito',sans-serif;font-size:.8rem;font-weight:900;
+  cursor:pointer;transition:all .15s;text-align:center;
+}
+.d-btn[data-d="0"].sel{border-color:var(--gold);background:rgba(255,215,0,.1);color:var(--gold);}
+.d-btn[data-d="1"].sel{border-color:var(--green);background:rgba(34,197,94,.1);color:var(--green);}
+.d-btn[data-d="2"].sel{border-color:#fbbf24;background:rgba(251,191,36,.1);color:#fbbf24;}
+.d-btn[data-d="3"].sel{border-color:var(--red);background:rgba(239,68,68,.1);color:var(--red);}
+.d-btn:hover{border-color:rgba(255,255,255,.2);}
+
+.chips{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.6rem;}
+.chip{
+  display:inline-flex;align-items:center;gap:.3rem;
+  background:rgba(255,255,255,.05);border:1px solid var(--border);
+  border-radius:30px;padding:.2rem .65rem;font-size:.68rem;color:var(--muted);
+}
+.chip strong{color:#fff;}
+
+.btn-start{
+  font-family:'Fredoka One',cursive;font-size:1.2rem;
+  width:100%;padding:.85rem;border:none;border-radius:50px;
+  background:linear-gradient(135deg,#FF6600,#FF2200);
+  color:#fff;cursor:pointer;
+  box-shadow:0 6px 0 #991100,0 10px 28px rgba(255,60,0,.45);
+  transition:all .18s;
+  display:flex;align-items:center;justify-content:center;gap:.5rem;
+  flex-shrink:0;
+}
+.btn-start:hover{transform:translateY(-2px);box-shadow:0 8px 0 #991100,0 14px 32px rgba(255,60,0,.5);}
+.btn-start:active{transform:translateY(1px);box-shadow:0 3px 0 #991100;}
+
+/* ══════════════════════════════════
+   COUNTDOWN SCREEN
+══════════════════════════════════ */
+#countScreen{
+  justify-content:center;align-items:center;gap:.8rem;
+  background:radial-gradient(ellipse at 50% 0%,#3d1000 0%,#0c0818 65%);
+  z-index:10;
+}
+.count-n{
+  font-family:'Fredoka One',cursive;font-size:9rem;
+  color:var(--gold);
+  text-shadow:0 0 80px rgba(255,215,0,.6);
+  animation:cpop .55s cubic-bezier(.25,.46,.45,.94);
+  line-height:1;
+}
+@keyframes cpop{from{transform:scale(2);opacity:0;}to{transform:scale(1);opacity:1;}}
+.count-lbl{font-size:.85rem;color:#FF9966;letter-spacing:3px;text-transform:uppercase;}
+
+/* ══════════════════════════════════
+   GAME SCREEN  (tower + question side by side on wide, stacked on narrow)
+══════════════════════════════════ */
+#gameScreen{
+  flex-direction:column;
+  background:transparent;
+  padding:0;
+  z-index:10;
+  max-width:480px;
+}
+
+/* HUD strip */
+.hud{
+  width:100%;display:flex;align-items:center;gap:.5rem;
+  padding:.45rem .75rem;
+  background:rgba(0,0,0,.6);
+  border-bottom:2px solid rgba(255,80,0,.35);
+  flex-shrink:0;
+}
+.hud-av{font-size:1.4rem;}
+.hud-info{flex:1;}
+.hud-name{font-weight:900;font-size:.72rem;color:var(--gold);}
+.hud-pts{font-family:'Fredoka One',cursive;font-size:.75rem;color:#FF9966;}
+.hud-mid{
+  font-family:'Fredoka One',cursive;font-size:.7rem;
+  color:#fff;background:rgba(255,60,0,.3);
+  border:1px solid rgba(255,100,0,.35);
+  padding:.18rem .55rem;border-radius:20px;text-align:center;white-space:nowrap;
+}
+.hud-qn{font-size:.6rem;opacity:.7;}
+
+/* ─── Main game layout ─── */
+.game-main{
+  flex:1;display:flex;
+  width:100%;
+  overflow:hidden;
+  position:relative;
+}
+
+/* Tower column */
+.tower-col{
+  width:90px;flex-shrink:0;
+  display:flex;flex-direction:column;
+  position:relative;
+  overflow:hidden;
+  background:linear-gradient(180deg,#0c0818 0%,#150a25 60%,#1a0a20 100%);
+  border-right:1px solid rgba(255,80,0,.2);
+}
+
+/* sky portion above tower */
+.tower-sky{flex:1;position:relative;overflow:hidden;}
+/* tower itself — built from block divs */
+.tower-shaft{
+  width:54px;
+  position:absolute;
+  bottom:0;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column-reverse; /* blocks stack upward */
+  gap:1px;
+}
+.t-block{
+  width:100%;height:14px;border-radius:2px;
+  border:1px solid rgba(0,0,0,.35);
+  transition:opacity .3s;
+  flex-shrink:0;
+}
+/* Player sprite sits on top */
+.player-sprite{
+  position:absolute;left:50%;
+  transform:translateX(-50%);
+  font-size:1.6rem;
+  transition:bottom .5s cubic-bezier(.25,.46,.45,.94);
+  z-index:5;
+  filter:drop-shadow(0 0 8px rgba(255,215,0,.8));
+  pointer-events:none;
+}
+
+/* Lava */
+.lava-layer{
+  position:absolute;bottom:0;left:0;right:0;
+  transition:height .6s cubic-bezier(.25,.46,.45,.94);
+  z-index:4;
+  overflow:hidden;
+}
+.lava-top{
+  height:12px;
+  background:linear-gradient(180deg,#FF8800,#FF3300);
+  position:relative;
+  overflow:hidden;
+}
+.lava-top::before{
+  content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.15) 0px,transparent 8px,rgba(255,255,255,.15) 16px);
+  animation:lavamove 1.2s linear infinite;
+}
+@keyframes lavamove{from{background-position:0 0;}to{background-position:32px 0;}}
+.lava-body{
+  background:linear-gradient(180deg,#CC2200,#991100);
+}
+
+/* danger glow */
+.tower-col.danger .player-sprite{filter:drop-shadow(0 0 12px rgba(255,50,0,1)) drop-shadow(0 0 4px #fff);}
+
+/* Question column */
+.q-col{
+  flex:1;
+  display:flex;flex-direction:column;
+  padding:.7rem .75rem 1rem;
+  overflow-y:auto;
+  gap:.7rem;
+}
+.q-col::-webkit-scrollbar{width:0;}
+
+.lvl-badge{
+  display:inline-flex;align-items:center;gap:.35rem;
+  padding:.2rem .65rem;border-radius:30px;
+  font-size:.68rem;font-weight:900;align-self:flex-start;
+}
+.lv1{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.3);}
+.lv2{background:rgba(251,191,36,.15);color:#fbbf24;border:1px solid rgba(251,191,36,.3);}
+.lv3{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3);}
+
+/* speed poin hint */
+.speed-hint{
+  background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.15);
+  border-radius:10px;padding:.35rem .65rem;
+  font-size:.65rem;color:#cca800;line-height:1.5;
+}
+.speed-hint strong{color:var(--gold);}
+
+.q-text{
+  font-family:'Fredoka One',cursive;
+  font-size:1.35rem;color:#fff;line-height:1.35;
+}
+
+.opts-grid{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;}
+.opt{
+  padding:.65rem .45rem;border-radius:12px;
+  border:1.5px solid var(--border);
+  background:rgba(255,255,255,.05);
+  color:#fff;cursor:pointer;
+  font-family:'Nunito',sans-serif;font-size:.88rem;font-weight:800;
+  transition:all .14s;display:flex;align-items:center;gap:.4rem;
+  line-height:1.25;text-align:left;
+}
+.opt:hover:not(:disabled){
+  border-color:rgba(255,215,0,.4);
+  background:rgba(255,215,0,.08);
+  transform:translateY(-1px);
+}
+.opt:disabled{cursor:default;}
+.opt-l{
+  width:24px;height:24px;border-radius:6px;
+  background:rgba(255,255,255,.1);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Fredoka One',cursive;font-size:.65rem;
+  flex-shrink:0;transition:background .15s;
+}
+.opt.c-ok{border-color:var(--green)!important;background:rgba(34,197,94,.16)!important;animation:abounce .35s ease;}
+.opt.c-ok .opt-l{background:var(--green);color:#000;}
+.opt.c-no{border-color:var(--red)!important;background:rgba(239,68,68,.14)!important;animation:ashake .38s ease;}
+.opt.c-no .opt-l{background:var(--red);}
+.opt.c-reveal{border-color:var(--green)!important;background:rgba(34,197,94,.09)!important;}
+.opt.c-reveal .opt-l{background:var(--green);color:#000;}
+@keyframes abounce{0%{transform:scale(1);}50%{transform:scale(1.05);}100%{transform:scale(1);}}
+@keyframes ashake{0%,100%{transform:translateX(0);}25%{transform:translateX(-7px);}75%{transform:translateX(7px);}}
+
+/* feedback chip */
+.feedback{
+  text-align:center;font-family:'Fredoka One',cursive;
+  font-size:.85rem;min-height:1.4rem;
+  transition:all .2s;
+}
+.fb-ok{color:var(--gold);}
+.fb-no{color:var(--red);}
+
+/* next btn */
+.btn-next{
+  font-family:'Fredoka One',cursive;font-size:.95rem;
+  padding:.65rem;border:none;border-radius:12px;
+  background:linear-gradient(135deg,#FF6600,#FF2200);
+  color:#fff;cursor:pointer;
+  box-shadow:0 4px 0 #991100;
+  transition:all .15s;display:none;
+  flex-shrink:0;
+}
+.btn-next:hover{transform:translateY(-1px);box-shadow:0 5px 0 #991100;}
+.btn-next:active{transform:translateY(1px);box-shadow:0 2px 0 #991100;}
+
+/* ══ TOAST popup ══ */
+.toast{
+  position:fixed;top:50%;left:50%;
+  transform:translate(-50%,-50%) scale(0);
+  background:rgba(6,3,18,.97);
+  border-radius:18px;padding:1rem 1.6rem;
+  text-align:center;z-index:200;
+  border:2px solid transparent;pointer-events:none;
+  transition:transform .22s cubic-bezier(.25,.46,.45,.94);
+  min-width:165px;max-width:260px;
+}
+.toast.show{transform:translate(-50%,-50%) scale(1);}
+.toast.tw{border-color:var(--gold);box-shadow:0 0 40px rgba(255,215,0,.3);}
+.toast.tl{border-color:var(--red);}
+.toast-em{font-size:2rem;}
+.toast-tx{font-family:'Fredoka One',cursive;font-size:.95rem;color:var(--gold);margin-top:.2rem;}
+
+/* ══════════════════════════════════
+   RESULT SCREEN
+══════════════════════════════════ */
+#resultScreen{
+  background:radial-gradient(ellipse at 50% -5%,#0a3010 0%,#0c0818 55%);
+  padding:1.5rem 1rem 2rem;
+  gap:1rem;
+  align-items:center;
+  z-index:10;
+}
+.res-ico{font-size:2.8rem;text-align:center;}
+.res-title{
+  font-family:'Fredoka One',cursive;font-size:1.85rem;
+  color:var(--gold);text-align:center;
+  text-shadow:0 0 30px rgba(255,215,0,.4);
+}
+.res-sub{font-size:.78rem;color:#FF9966;text-align:center;}
+
+.score-big{
+  font-family:'Fredoka One',cursive;font-size:4.2rem;
+  color:var(--gold);line-height:1;text-align:center;
+  text-shadow:0 0 50px rgba(255,215,0,.5);
+}
+.score-lbl{font-size:.7rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;text-align:center;}
+
+/* lava prog bar */
+.pct-bar{
+  width:100%;max-width:440px;height:12px;
+  background:rgba(255,255,255,.06);border-radius:30px;
+  overflow:hidden;border:1px solid var(--border);
+}
+.pct-fill{
+  height:100%;border-radius:30px;
+  background:linear-gradient(90deg,var(--green),var(--gold),var(--fire));
+  transition:width 1.1s ease;
+}
+
+.stats-row{display:flex;gap:.55rem;width:100%;max-width:440px;}
+.sbox{
+  flex:1;background:var(--card);border:1px solid var(--border);
+  border-radius:14px;padding:.7rem .4rem;text-align:center;
+}
+.sv{font-family:'Fredoka One',cursive;font-size:1.35rem;}
+.sl{font-size:.6rem;color:var(--muted);margin-top:.12rem;letter-spacing:.5px;}
+
+/* review */
+.rev-wrap{width:100%;max-width:440px;}
+.rev-hd{
+  font-family:'Fredoka One',cursive;font-size:.72rem;
+  letter-spacing:2px;text-transform:uppercase;color:#FF9966;margin-bottom:.55rem;
+}
+.rev-list{
+  display:flex;flex-direction:column;gap:.35rem;
+  max-height:280px;overflow-y:auto;padding-right:3px;
+}
+.rev-list::-webkit-scrollbar{width:3px;}
+.rev-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:6px;}
+.rev-item{
+  background:var(--card);border:1px solid var(--border);
+  border-radius:11px;padding:.6rem .7rem;
+  display:flex;gap:.55rem;align-items:flex-start;
+}
+.ri-wrong{border-color:rgba(239,68,68,.3);background:rgba(239,68,68,.06);}
+.ri-ok{border-color:rgba(34,197,94,.2);background:rgba(34,197,94,.04);}
+.rev-n{
+  width:22px;height:22px;border-radius:6px;
+  background:rgba(255,255,255,.08);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Fredoka One',cursive;font-size:.58rem;flex-shrink:0;margin-top:1px;
+}
+.ri-wrong .rev-n{background:var(--red);}
+.ri-ok .rev-n{background:rgba(34,197,94,.3);color:var(--green);}
+.rev-q{font-size:.75rem;font-weight:800;line-height:1.3;}
+.rev-a{font-size:.68rem;color:var(--muted);margin-top:.18rem;line-height:1.35;}
+.rev-a strong{color:var(--green);}
+.rev-a .ma{color:var(--red);}
+.rev-p{font-family:'Fredoka One',cursive;font-size:.65rem;color:var(--gold);margin-left:auto;white-space:nowrap;flex-shrink:0;}
+
+/* buttons */
+.btn-row{display:flex;gap:.5rem;width:100%;max-width:440px;flex-wrap:wrap;}
+.btn-g{
+  flex:1;padding:.75rem 1rem;border-radius:12px;
+  border:1.5px solid rgba(34,197,94,.3);background:rgba(34,197,94,.1);
+  color:var(--green);font-family:'Fredoka One',cursive;font-size:.88rem;
+  cursor:pointer;transition:all .18s;text-align:center;
+}
+.btn-g:hover{background:rgba(34,197,94,.18);border-color:rgba(34,197,94,.5);}
+.btn-fire-sm{
+  flex:1;padding:.75rem 1rem;border-radius:12px;border:none;
+  background:linear-gradient(135deg,#FF6600,#FF2200);
+  color:#fff;font-family:'Fredoka One',cursive;font-size:.88rem;
+  cursor:pointer;transition:all .18s;
+  box-shadow:0 3px 0 #991100;
+}
+.btn-fire-sm:hover{transform:translateY(-1px);box-shadow:0 4px 0 #991100;}
+
+/* notice box */
+.notice{
+  background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.2);
+  border-radius:12px;padding:.65rem .85rem;
+  font-size:.72rem;color:#cca800;line-height:1.6;
+  width:100%;max-width:440px;
+}
+.notice strong{color:var(--gold);}
+
+/* confetti */
+.cf{position:fixed;border-radius:2px;pointer-events:none;z-index:300;animation:cfall linear forwards;}
+@keyframes cfall{0%{transform:translateY(-20px) rotate(0);opacity:1;}100%{transform:translateY(110vh) rotate(720deg);opacity:0;}}
+
+/* lava glow at top of lava layer */
+.lava-glow{
+  position:absolute;top:-20px;left:0;right:0;height:20px;
+  background:radial-gradient(ellipse at 50% 100%,rgba(255,100,0,.5) 0%,transparent 70%);
+  pointer-events:none;
+}
+</style>
+</head>
+<body>
+
+<!-- stars bg -->
+<div class="stars" id="stars"></div>
+
+<!-- ═══ INTRO ═══ -->
+<div id="introScreen" class="screen active">
+  <div class="logo-area">
+    <span class="logo-icon">🏰🔥</span>
+    <div class="logo-title">MATH TOWER RACE</div>
+    <div class="logo-sub">Solo Challenge · Quantitative Reasoning</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">👤 Profil Kamu</div>
+    <input class="name-input" id="nameInput" placeholder="Nama kamu..." maxlength="24">
+    <div style="margin-bottom:.6rem;"></div>
+    <div class="card-title" style="margin-bottom:.5rem;">Pilih Avatar</div>
+    <div class="avatar-grid" id="avGrid"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">⚙️ Pilih Level</div>
+    <div class="diff-wrap">
+      <button class="d-btn" data-d="0">🎯 Semua Level</button>
+      <button class="d-btn" data-d="1">🟢 Level 1 · Easy</button>
+      <button class="d-btn" data-d="2">🟡 Level 2 · Medium</button>
+      <button class="d-btn" data-d="3">🔴 Level 3 · Hard</button>
+    </div>
+    <div class="chips">
+      <div class="chip">📝 <strong id="chipQ">45</strong> soal</div>
+      <div class="chip">⚡ Cepat = Poin Lebih Tinggi</div>
+      <div class="chip">🏰 Tower naik saat benar</div>
+    </div>
+  </div>
+
+  <button class="btn-start" onclick="startGame()">🔥 Mulai Battle!</button>
+
+  <div style="height:1rem;flex-shrink:0;"></div>
+</div>
+
+<!-- ═══ COUNTDOWN ═══ -->
+<div id="countScreen" class="screen">
+  <div class="count-n" id="countN">3</div>
+  <div class="count-lbl">Siapkan Dirimu!</div>
+</div>
+
+<!-- ═══ GAME ═══ -->
+<div id="gameScreen" class="screen">
+
+  <div class="hud">
+    <div class="hud-av" id="hudAv">🧙‍♂️</div>
+    <div class="hud-info">
+      <div class="hud-name" id="hudName">Pemain</div>
+      <div class="hud-pts">⚡ <span id="hudPts">0</span> poin</div>
+    </div>
+    <div class="hud-mid" id="hudMid">
+      Easy<br><span class="hud-qn">1/15</span>
+    </div>
+  </div>
+
+  <div class="game-main">
+
+    <!-- Tower side -->
+    <div class="tower-col" id="towerCol">
+      <div class="tower-sky" id="towerSky">
+        <div class="tower-shaft" id="towerShaft"></div>
+        <div class="player-sprite" id="playerSprite">🧙‍♂️</div>
+      </div>
+      <div class="lava-layer" id="lavaLayer" style="height:0px;">
+        <div class="lava-glow"></div>
+        <div class="lava-top"></div>
+        <div class="lava-body" id="lavaBody"></div>
+      </div>
+    </div>
+
+    <!-- Question side -->
+    <div class="q-col" id="qCol">
+      <div class="lvl-badge" id="lvlBadge">🟢 Easy</div>
+      <div class="speed-hint" id="speedHint">
+        ⚡ Jawab lebih cepat = <strong>poin lebih tinggi!</strong><br>
+        Tidak ada batas waktu — ketelitian tetap utama.
+      </div>
+      <div class="q-text" id="qText">Memuat soal...</div>
+      <div class="opts-grid" id="optsGrid"></div>
+      <div class="feedback" id="feedback"></div>
+      <button class="btn-next" id="btnNext" onclick="nextQuestion()">Soal Berikutnya →</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══ RESULT ═══ -->
+<div id="resultScreen" class="screen">
+  <div class="res-ico" id="resIco">🏆</div>
+  <div class="res-title" id="resTitle">Luar Biasa!</div>
+  <div class="res-sub" id="resSub"></div>
+
+  <div class="score-big" id="resFinal">0</div>
+  <div class="score-lbl">Total Poin</div>
+
+  <div class="pct-bar"><div class="pct-fill" id="pctFill" style="width:0%"></div></div>
+
+  <div class="stats-row">
+    <div class="sbox"><div class="sv" id="stOk" style="color:var(--green)">0</div><div class="sl">✅ Benar</div></div>
+    <div class="sbox"><div class="sv" id="stNo" style="color:var(--red)">0</div><div class="sl">❌ Salah</div></div>
+    <div class="sbox"><div class="sv" id="stAvg" style="color:#fbbf24">-</div><div class="sl">⚡ Rata-rata</div></div>
+  </div>
+
+  <div class="notice">
+    💾 <strong>Export Excel</strong> menyimpan hasil kamu ke data bersama di perangkat ini.<br>
+    Semua peserta yang menggunakan browser yang sama akan tergabung dalam satu file Excel.
+  </div>
+
+  <div class="rev-wrap">
+    <div class="rev-hd">📋 Review Jawaban</div>
+    <div class="rev-list" id="revList"></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn-g" onclick="exportExcel()">📊 Export Excel</button>
+    <button class="btn-fire-sm" onclick="goIntro()">🔄 Main Lagi</button>
+  </div>
+  <div style="height:1rem;flex-shrink:0;"></div>
+</div>
+
+<!-- toast -->
+<div class="toast" id="toast">
+  <div class="toast-em" id="tEm"></div>
+  <div class="toast-tx" id="tTx"></div>
+</div>
+
+<script>
+/* ═══════════════════════
+   DATA — 15 soal per level (sesuai PDF)
+═══════════════════════ */
+const Q = {
+  1:[
+    {q:'1.245 + 538 = …',    o:['1.773','1.783','1.793','1.873'],     a:1},
+    {q:'3.720 − 864 = …',    o:['2.756','2.856','2.956','3.056'],     a:1},
+    {q:'48 × 125 = …',       o:['5.980','5.990','6.000','6.010'],     a:2},
+    {q:'7.488 ÷ 8 = …',      o:['916','926','936','946'],             a:2},
+    {q:'2.650 + 1.475 = …',  o:['4.025','4.115','4.125','4.225'],     a:2},
+    {q:'5.300 − 1.847 = …',  o:['3.343','3.353','3.443','3.453'],     a:3},
+    {q:'36 × 250 = …',       o:['8.980','9.000','9.120','9.200'],     a:1},
+    {q:'9.360 ÷ 12 = …',     o:['760','770','780','790'],             a:2},
+    {q:'4.825 + 2.398 = …',  o:['7.113','7.123','7.213','7.223'],     a:3},
+    {q:'6.000 − 2.347 = …',  o:['3.553','3.643','3.653','3.753'],     a:2},
+    {q:'75 × 480 = …',       o:['35.990','36.000','36.110','36.120'], a:1},
+    {q:'8.640 ÷ 24 = …',     o:['340','350','360','370'],             a:2},
+    {q:'3.456 + 4.789 = …',  o:['8.135','8.145','8.235','8.245'],     a:3},
+    {q:'9.100 − 3.675 = …',  o:['5.325','5.335','5.415','5.425'],     a:3},
+    {q:'124 × 75 = …',       o:['9.290','9.300','9.310','9.320'],     a:1},
+  ],
+  2:[
+    {q:'56 × 8 − 78 = …',    o:['370','390','360','270'],   a:0},
+    {q:'(45 − 9) × 7 = …',   o:['232','252','272','292'],   a:1},
+    {q:'240 − 9 × 18 = …',   o:['78','98','68','88'],       a:0},
+    {q:'(72 − 8) × 5 = …',   o:['280','300','320','340'],   a:2},
+    {q:'38 × 9 − 56 = …',    o:['266','256','286','276'],   a:2},
+    {q:'(80 − 14) × 6 = …',  o:['336','356','376','396'],   a:3},
+    {q:'63 × 7 − 95 = …',    o:['346','356','366','376'],   a:0},
+    {q:'500 − 6 × 45 = …',   o:['190','210','230','250'],   a:2},
+    {q:'(93 − 17) × 4 = …',  o:['294','304','314','324'],   a:0},
+    {q:'47 × 8 − 112 = …',   o:['204','224','244','264'],   a:3},
+    {q:'(65 − 11) × 7 = …',  o:['278','358','378','388'],   a:2},
+    {q:'85 × 6 − 96 = …',    o:['414','434','454','474'],   a:0},
+    {q:'78 − 22 × 9 = …',    o:['110','−110','−120','120'], a:3},
+    {q:'32 × 7 − 48 = …',    o:['156','176','196','216'],   a:1},
+    {q:'400 − 5 × 54 = …',   o:['110','130','120','140'],   a:1},
+  ],
+  3:[
+    {q:'1,5 × 240 + 3 × 80 = …',   o:['360','540','570','600'], a:3},
+    {q:'0,25 × 400 + 12 × 15 = …', o:['100','280','250','260'], a:1},
+    {q:'3/4 × 360 + 5 × 27 = …',   o:['405','270','375','420'], a:0},
+    {q:'2,5 × 80 + 6 × 45 = …',    o:['200','440','470','450'], a:2},
+    {q:'1/3 × 270 + 8 × 35 = …',   o:['90','350','390','370'],  a:3},
+    {q:'4 × 125 + 0,5 × 360 = …',  o:['680','500','650','710'], a:0},
+    {q:'1,5 × 160 + 9 × 20 = …',   o:['240','390','420','450'], a:2},
+    {q:'0,75 × 480 + 7 × 30 = …',  o:['360','570','540','600'], a:1},
+    {q:'2/5 × 350 + 4 × 65 = …',   o:['140','370','420','400'], a:3},
+    {q:'3 × 180 + 1,25 × 240 = …', o:['740','840','940','810'], a:1},
+    {q:'1/4 × 480 + 6 × 55 = …',   o:['430','440','450','460'], a:2},
+    {q:'0,5 × 560 + 7 × 40 = …',   o:['280','520','600','560'], a:3},
+    {q:'2,5 × 120 + 5 × 54 = …',   o:['300','540','570','600'], a:2},
+    {q:'3/5 × 450 + 9 × 25 = …',   o:['495','270','465','520'], a:0},
+    {q:'1,5 × 320 + 4 × 75 = …',   o:['480','740','780','810'], a:2},
+  ]
+};
+
+// Poin berdasarkan kecepatan (detik): tiap bracket +poin lebih tinggi jika lebih cepat
+// Tidak ada batas waktu — bracket open-ended
+// [<5s, <10s, <15s, <20s, <30s, <45s, <60s, >=60s]
+const PTS_BRACKET = {
+  1: [120, 100, 80,  65,  50,  35,  20, 10],
+  2: [180, 150, 120, 100, 75,  55,  35, 15],
+  3: [250, 200, 160, 130, 100, 75,  50, 25],
+};
+
+function calcPts(level, elapsed) {
+  const b = PTS_BRACKET[level];
+  if (elapsed < 5)  return b[0];
+  if (elapsed < 10) return b[1];
+  if (elapsed < 15) return b[2];
+  if (elapsed < 20) return b[3];
+  if (elapsed < 30) return b[4];
+  if (elapsed < 45) return b[5];
+  if (elapsed < 60) return b[6];
+  return b[7];
+}
+
+const CHARS = ['🧙‍♂️','🦸','🧝','🤖','🦊','🐲','👸','🧌','🦅','🐯','🦋','🧜'];
+const LVL_N = {1:'🟢 Easy',2:'🟡 Medium',3:'🔴 Hard'};
+const LVL_C = {1:'lv1',2:'lv2',3:'lv3'};
+const BLOCK_COLS = [
+  '#8B4513','#9C5220','#B06030','#C07030','#CD7F32',
+  '#D4943A','#DAA520','#EDB84B','#F5C842','#FFD700',
+  '#FFE040','#FFF080','#FFF8B0','#fff','#fff',
+];
+
+// ── State ──
+let myName='Pemain', myChar=0, diffMode=0;
+let qList=[], qIdx=0, score=0, qStart=0;
+let answered=false, answers=[];
+// Tower & lava visual state
+let towerHeight=0;   // number of blocks built (increases on correct answer)
+let lavaHeightPx=0;  // lava height in px (increases every question)
+
+const TOWER_COL_H = () => document.getElementById('towerSky').offsetHeight;
+const BLOCK_H = 14; // px per block (including gap)
+const LAVA_RISE_PX = 14; // lava rises this much per question answered (right or wrong)
+
+// ── INIT ──
+window.onload = () => {
+  buildStars();
+  buildAvGrid();
+  document.querySelectorAll('.d-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.d-btn').forEach(x => x.classList.remove('sel'));
+      b.classList.add('sel');
+      diffMode = +b.dataset.d;
+      document.getElementById('chipQ').textContent = diffMode === 0 ? 45 : 15;
+    });
+  });
+  document.querySelector('.d-btn[data-d="0"]').classList.add('sel');
+};
+
+function buildStars() {
+  const s = document.getElementById('stars');
+  for (let i = 0; i < 60; i++) {
+    const d = document.createElement('div'); d.className = 'star';
+    const sz = 1 + Math.random() * 2;
+    d.style.cssText = `width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*70}%;animation-duration:${2+Math.random()*4}s;animation-delay:${Math.random()*4}s;`;
+    s.appendChild(d);
+  }
+}
+
+function buildAvGrid() {
+  const g = document.getElementById('avGrid');
+  CHARS.forEach((c, i) => {
+    const d = document.createElement('div');
+    d.className = 'av' + (i === 0 ? ' sel' : '');
+    d.textContent = c;
+    d.onclick = () => { g.querySelectorAll('.av').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); myChar = i; };
+    g.appendChild(d);
+  });
+}
+
+function setScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ── START ──
+function startGame() {
+  myName = document.getElementById('nameInput').value.trim() || 'Pemain';
+  qList = buildQList(); qIdx = 0; score = 0; answers = [];
+  towerHeight = 0; lavaHeightPx = 0;
+  setScreen('countScreen');
+  runCountdown(3, () => {
+    setScreen('gameScreen');
+    setupHUD();
+    initTowerVisual();
+    loadQ();
+  });
+}
+
+function runCountdown(n, cb) {
+  const el = document.getElementById('countN');
+  if (n === 0) { cb(); return; }
+  el.textContent = n;
+  el.style.animation = 'none';
+  requestAnimationFrame(() => requestAnimationFrame(() => { el.style.animation = 'cpop .55s cubic-bezier(.25,.46,.45,.94)'; }));
+  setTimeout(() => runCountdown(n - 1, cb), 950);
+}
+
+function buildQList() {
+  const sh = a => { for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+  if (diffMode === 0) {
+    return [
+      ...sh([...Q[1]]).map(q => ({...q, level:1})),
+      ...sh([...Q[2]]).map(q => ({...q, level:2})),
+      ...sh([...Q[3]]).map(q => ({...q, level:3})),
+    ];
+  }
+  return sh([...Q[diffMode]]).map(q => ({...q, level: diffMode}));
+}
+
+function setupHUD() {
+  document.getElementById('hudAv').textContent = CHARS[myChar];
+  document.getElementById('playerSprite').textContent = CHARS[myChar];
+  document.getElementById('hudName').textContent = myName;
+}
+
+// ── TOWER VISUAL ──
+function initTowerVisual() {
+  const shaft = document.getElementById('towerShaft');
+  shaft.innerHTML = '';
+  towerHeight = 0;
+  lavaHeightPx = 0;
+  updateLavaVisual(0);
+  updatePlayerPosition();
+}
+
+function addTowerBlock(correct) {
+  if (!correct) return;
+  const shaft = document.getElementById('towerShaft');
+  const b = document.createElement('div');
+  b.className = 't-block';
+  b.style.background = BLOCK_COLS[Math.min(towerHeight, BLOCK_COLS.length-1)];
+  shaft.appendChild(b);
+  towerHeight++;
+  updatePlayerPosition();
+}
+
+function updatePlayerPosition() {
+  const sprite = document.getElementById('playerSprite');
+  const skyH = TOWER_COL_H();
+  // player sits on top of tower, above lava
+  // towerHeight blocks * (BLOCK_H+1)px each, from bottom of sky
+  const towerTopPx = towerHeight * (BLOCK_H + 1);
+  const playerBottom = towerTopPx + 2; // 2px gap above top block
+  // clamp to sky height
+  const clamped = Math.min(playerBottom, skyH - 36);
+  sprite.style.bottom = clamped + 'px';
+}
+
+function raiseLava() {
+  lavaHeightPx += LAVA_RISE_PX;
+  updateLavaVisual(lavaHeightPx);
+  checkDanger();
+}
+
+function updateLavaVisual(totalH) {
+  const layer = document.getElementById('lavaLayer');
+  const body  = document.getElementById('lavaBody');
+  layer.style.height = totalH + 'px';
+  // lava-top is 12px, body fills the rest
+  const bodyH = Math.max(0, totalH - 12);
+  body.style.height = bodyH + 'px';
+}
+
+function checkDanger() {
+  const col = document.getElementById('towerCol');
+  const sprite = document.getElementById('playerSprite');
+  const skyH = TOWER_COL_H();
+  const spriteBottom = parseInt(sprite.style.bottom||'0');
+  const lavaTop = lavaHeightPx;
+  // danger if lava within 28px of player
+  if (lavaTop >= spriteBottom - 28 || lavaHeightPx >= skyH * 0.7) {
+    col.classList.add('danger');
+  } else {
+    col.classList.remove('danger');
+  }
+}
+
+// ── QUESTION ──
+function loadQ() {
+  if (qIdx >= qList.length) { endGame(); return; }
+  answered = false;
+
+  const q = qList[qIdx];
+  const total = qList.length;
+  document.getElementById('hudPts').textContent = score.toLocaleString();
+  document.getElementById('hudMid').innerHTML = `${LVL_N[q.level].split(' ')[1]}<br><span class="hud-qn">${qIdx+1}/${total}</span>`;
+
+  const badge = document.getElementById('lvlBadge');
+  badge.textContent = LVL_N[q.level];
+  badge.className = 'lvl-badge ' + LVL_C[q.level];
+
+  document.getElementById('qText').textContent = q.q;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('btnNext').style.display = 'none';
+
+  const grid = document.getElementById('optsGrid');
+  grid.innerHTML = '';
+  q.o.forEach((opt, oi) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt'; btn.id = 'o' + oi;
+    btn.innerHTML = `<span class="opt-l">${'ABCD'[oi]}</span>${opt}`;
+    btn.onclick = () => pick(oi);
+    grid.appendChild(btn);
+  });
+
+  qStart = Date.now();
+}
+
+function pick(idx) {
+  if (answered) return;
+  answered = true;
+
+  const elapsed = (Date.now() - qStart) / 1000;
+  const q = qList[qIdx];
+  const correct = idx === q.a;
+  const lvl = q.level;
+  let pts = 0;
+
+  if (correct) {
+    pts = calcPts(lvl, elapsed);
+    score += pts;
+  }
+
+  document.querySelectorAll('.opt').forEach(b => b.disabled = true);
+  document.getElementById('o' + idx).classList.add(correct ? 'c-ok' : 'c-no');
+  if (!correct) document.getElementById('o' + q.a).classList.add('c-reveal');
+
+  const fb = document.getElementById('feedback');
+  if (correct) {
+    const spd = elapsed < 5 ? '🔥 Super cepat!' : elapsed < 10 ? '⚡ Cepat!' : elapsed < 20 ? '👍 Bagus!' : '✅ Benar!';
+    fb.textContent = `+${pts} poin · ${elapsed.toFixed(1)}s · ${spd}`;
+    fb.className = 'feedback fb-ok';
+  } else {
+    fb.textContent = `Jawaban salah. Jawaban benar: ${q.o[q.a]}`;
+    fb.className = 'feedback fb-no';
+  }
+
+  // Tower: block goes up if correct, lava rises regardless
+  addTowerBlock(correct);
+  raiseLava();
+
+  answers.push({
+    qn: qIdx+1, q: q.q, level: lvl,
+    correct, myAns: q.o[idx], correctAns: q.o[q.a],
+    pts, elapsed: Math.round(elapsed * 10) / 10
+  });
+
+  // Show next button
+  document.getElementById('btnNext').style.display = 'block';
+
+  // Toast
+  showToast(correct ? '✅' : '❌', correct ? `+${pts} poin!` : 'Salah!', correct);
+}
+
+function nextQuestion() {
+  qIdx++;
+  loadQ();
+}
+
+let toastT = null;
+function showToast(em, tx, win) {
+  const t = document.getElementById('toast');
+  document.getElementById('tEm').textContent = em;
+  document.getElementById('tTx').textContent = tx;
+  t.className = 'toast show ' + (win ? 'tw' : 'tl');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('show'), 1500);
+}
+
+// ── END ──
+function endGame() {
+  setScreen('resultScreen');
+
+  const correct = answers.filter(a => a.correct).length;
+  const wrong   = answers.filter(a => !a.correct).length;
+  const times   = answers.filter(a => a.correct).map(a => a.elapsed);
+  const avg     = times.length ? (times.reduce((s,v) => s+v, 0) / times.length).toFixed(1) : '-';
+  const pct     = Math.round(correct / answers.length * 100);
+
+  document.getElementById('resFinal').textContent = score.toLocaleString();
+  document.getElementById('resSub').textContent   = `${CHARS[myChar]} ${myName}`;
+  document.getElementById('stOk').textContent  = correct;
+  document.getElementById('stNo').textContent  = wrong;
+  document.getElementById('stAvg').textContent = avg + (avg==='-'?'':'s');
+
+  const titles = ['📚 Ayo Tingkatkan!','💪 Terus Berlatih!','🎯 Bagus!','🏆 Luar Biasa!'];
+  document.getElementById('resTitle').textContent = pct >= 80 ? titles[3] : pct >= 60 ? titles[2] : pct >= 40 ? titles[1] : titles[0];
+  document.getElementById('resIco').textContent   = pct >= 80 ? '🏆' : pct >= 60 ? '🎯' : pct >= 40 ? '💪' : '📚';
+
+  setTimeout(() => { document.getElementById('pctFill').style.width = pct + '%'; }, 300);
+
+  // Review list
+  const list = document.getElementById('revList');
+  list.innerHTML = answers.map(a => `
+    <div class="rev-item ${a.correct ? 'ri-ok' : 'ri-wrong'}">
+      <div class="rev-n">${a.qn}</div>
+      <div style="flex:1;min-width:0;">
+        <div class="rev-q">${a.q}</div>
+        <div class="rev-a">
+          ${a.correct
+            ? `<strong>✅ ${a.correctAns}</strong>`
+            : `<span class="ma">❌ ${a.myAns}</span> &nbsp;·&nbsp; <strong>✅ ${a.correctAns}</strong>`
+          }
+          <span style="color:var(--muted);margin-left:.3rem;">${a.elapsed}s</span>
+        </div>
+      </div>
+      <div class="rev-p">${a.pts > 0 ? '+' + a.pts : '0'}</div>
+    </div>
+  `).join('');
+
+  // Save to shared leaderboard
+  saveResult(pct, correct, wrong, avg);
+
+  if (pct >= 80) launchConfetti();
+}
+
+// ── SHARED LEADERBOARD (localStorage) ──
+const STORAGE_KEY = 'mtr_results_v1';
+
+function saveResult(pct, correct, wrong, avg) {
+  const now = new Date();
+  const lvlLabel = {0:'Semua Level',1:'Easy',2:'Medium',3:'Hard'};
+  const entry = {
+    ts:         now.toISOString(),
+    tanggal:    now.toLocaleDateString('id-ID',{day:'2-digit',month:'2-digit',year:'numeric'}),
+    waktu:      now.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),
+    nama:       myName,
+    avatar:     CHARS[myChar],
+    level:      lvlLabel[diffMode],
+    total:      answers.length,
+    benar:      correct,
+    salah:      wrong,
+    skor:       score,
+    akurasi:    pct,
+    rataWaktu:  avg,
+    cepat5:     answers.filter(a=>a.correct&&a.elapsed<5).length,
+    cepat10:    answers.filter(a=>a.correct&&a.elapsed>=5&&a.elapsed<10).length,
+    lambat:     answers.filter(a=>a.correct&&a.elapsed>=10).length,
+    // per-level stats
+    akurasiEasy:   pctLevel(1),
+    skorEasy:      scoreLevel(1),
+    akurasiMed:    pctLevel(2),
+    skorMed:       scoreLevel(2),
+    akurasiHard:   pctLevel(3),
+    skorHard:      scoreLevel(3),
+    // detail soal (JSON string)
+    detail: JSON.stringify(answers.map(a=>({no:a.qn,level:a.level,q:a.q,jawaban:a.myAns,benar:a.correctAns,status:a.correct?'BENAR':'SALAH',poin:a.pts,waktu:a.elapsed})))
+  };
+
+  let all = [];
+  try { all = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch(e){}
+  all.push(entry);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+}
+
+function pctLevel(lvl) {
+  const la = answers.filter(a=>a.level===lvl);
+  if (!la.length) return '-';
+  return Math.round(la.filter(a=>a.correct).length / la.length * 100) + '%';
+}
+function scoreLevel(lvl) {
+  const la = answers.filter(a=>a.level===lvl);
+  if (!la.length) return '-';
+  return la.reduce((s,a)=>s+a.pts,0);
+}
+
+// ── EXPORT — ALL RESULTS ──
+function exportExcel() {
+  let all = [];
+  try { all = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch(e){}
+
+  if (all.length === 0) { alert('Belum ada data hasil.'); return; }
+
+  const rows = [];
+  rows.push(['REKAP HASIL MATH TOWER RACE — Quantitative Reasoning']);
+  rows.push(['Diekspor pada:', new Date().toLocaleString('id-ID')]);
+  rows.push(['Total Peserta:', all.length]);
+  rows.push([]);
+
+  // ── Summary table ──
+  rows.push(['=== RINGKASAN SEMUA PESERTA ===']);
+  rows.push([
+    'No','Nama','Tanggal','Waktu','Mode Level',
+    'Total Soal','Benar','Salah','Skor Total','Akurasi (%)',
+    'Rata-rata Waktu Benar (s)',
+    'Respons <5s','Respons 5-10s','Respons >10s',
+    'Akurasi Easy (%)','Skor Easy',
+    'Akurasi Medium (%)','Skor Medium',
+    'Akurasi Hard (%)','Skor Hard',
+  ]);
+
+  all.forEach((e, i) => {
+    rows.push([
+      i+1, e.nama, e.tanggal, e.waktu, e.level,
+      e.total, e.benar, e.salah, e.skor, e.akurasi,
+      e.rataWaktu,
+      e.cepat5, e.cepat10, e.lambat,
+      e.akurasiEasy, e.skorEasy,
+      e.akurasiMed,  e.skorMed,
+      e.akurasiHard, e.skorHard,
+    ]);
+  });
+
+  rows.push([]);
+
+  // ── Detail per peserta ──
+  rows.push(['=== DETAIL JAWABAN PER PESERTA ===']);
+  all.forEach((e, i) => {
+    rows.push([]);
+    rows.push([`Peserta ${i+1}: ${e.nama}`, `Tanggal: ${e.tanggal} ${e.waktu}`, `Level: ${e.level}`, `Skor: ${e.skor}`, `Akurasi: ${e.akurasi}%`]);
+    rows.push(['No. Soal','Level','Pertanyaan','Jawaban Peserta','Jawaban Benar','Status','Poin','Waktu (s)']);
+    try {
+      const detail = JSON.parse(e.detail);
+      detail.forEach(d => {
+        rows.push([d.no, {1:'Easy',2:'Medium',3:'Hard'}[d.level]||d.level, d.q, d.jawaban, d.benar, d.status, d.poin, d.waktu]);
+      });
+    } catch(err) { rows.push(['(data tidak tersedia)']); }
+  });
+
+  rows.push([]);
+
+  // ── Skala Psikologis Agregat ──
+  rows.push(['=== SKALA PSIKOLOGIS — PENGUKURAN QUANTITATIVE REASONING (AGREGAT) ===']);
+  rows.push(['Metrik','Nilai Rata-rata','Min','Max','Keterangan']);
+
+  const avg = (key) => {
+    const vals = all.map(e => +e[key]).filter(v => !isNaN(v));
+    if (!vals.length) return ['-','-','-'];
+    return [
+      (vals.reduce((s,v)=>s+v,0)/vals.length).toFixed(2),
+      Math.min(...vals),
+      Math.max(...vals)
+    ];
+  };
+
+  const [avgSkor,minS,maxS]   = avg('skor');
+  const [avgPct,minP,maxP]    = avg('akurasi');
+  const [avgF,minF,maxF]      = avg('cepat5');
+  const [avgM,minM,maxM]      = avg('cepat10');
+  const [avgL,minL,maxL]      = avg('lambat');
+
+  rows.push(['Skor Total', avgSkor, minS, maxS, 'Poin akumulatif berbasis kecepatan']);
+  rows.push(['Akurasi Keseluruhan (%)', avgPct, minP, maxP, 'Persentase jawaban benar']);
+  rows.push(['Respons Sangat Cepat (<5s)', avgF, minF, maxF, 'Indikator fluency & automatisasi']);
+  rows.push(['Respons Cepat (5–10s)', avgM, minM, maxM, 'Indikator kecepatan sedang']);
+  rows.push(['Respons Lambat (>10s)', avgL, minL, maxL, 'Indikator masih perlu penguatan']);
+
+  const csv = rows.map(r =>
+    r.map(c => { const s=String(c===null||c===undefined?'':c).replace(/"/g,'""'); return /[,"\n\r]/.test(s)?`"${s}"`:s; }).join(',')
+  ).join('\r\n');
+
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  const ts   = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `MathTowerRace_Rekap_${ts}.csv`;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 200);
+}
+
+function goIntro() { setScreen('introScreen'); }
+
+// ── confetti ──
+function launchConfetti() {
+  const cols=['#FFD700','#FF6600','#FF4500','#22c55e','#9f7aea','#FF6584'];
+  for(let i=0;i<60;i++){
+    const el=document.createElement('div'); el.className='cf';
+    el.style.cssText=`left:${Math.random()*100}%;top:-10px;background:${cols[Math.floor(Math.random()*cols.length)]};animation-duration:${1+Math.random()*1.5}s;animation-delay:${Math.random()*.7}s;width:${5+Math.random()*8}px;height:${5+Math.random()*8}px;`;
+    document.body.appendChild(el); setTimeout(()=>el.remove(),3000);
+  }
+}
+</script>
+</body>
+</html>
